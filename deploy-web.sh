@@ -61,25 +61,27 @@ desplegar_con_oauth() {
   CLOUDFLARE_ACCOUNT_ID="$ACCOUNT_ID" npx -y wrangler@4.164.0 deploy
 }
 
-MODO="oauth"
-if [[ -n "$TOKEN" ]]; then
-  if desplegar_con_token; then
-    MODO="token"
-  else
-    echo
-    echo "   El token no puede desplegar (le faltarán permisos de Workers)."
-    echo "   Reintento con la sesión de Wrangler…"
+# El token del fichero solo sirve para purgar la caché: no tiene permisos de
+  # Workers. El despliegue va por la sesión de Wrangler, y el token queda de
+  # reserva para cuando esa sesión no exista.
+  SESION_WRANGLER="$HOME/.config/.wrangler/config/default.toml"
+  MODO=""
+  if [[ -f "$SESION_WRANGLER" ]]; then
+    if desplegar_con_oauth; then
+      MODO="oauth"
+    fi
   fi
-fi
-if [[ "$MODO" != "token" ]]; then
-  if ! desplegar_con_oauth; then
-    echo "ERROR: no se pudo desplegar ni con token ni con OAuth."
+  if [[ -z "$MODO" && -n "$TOKEN" ]]; then
+    if desplegar_con_token; then
+      MODO="token"
+    fi
+  fi
+  if [[ -z "$MODO" ]]; then
+    echo "ERROR: no se pudo desplegar ni con OAuth ni con token."
     echo "       Ejecuta: npx -y wrangler@4.164.0 login"
     exit 1
   fi
-  MODO="oauth"
-fi
-echo "   Desplegado con $MODO"
+  echo "   Desplegado con $MODO"
 
 if [[ -n "$TOKEN" ]]; then
   echo "   Purgando la caché del dominio"
