@@ -81,10 +81,21 @@ if [[ "$MODO" != "token" ]]; then
 fi
 echo "   Desplegado con $MODO"
 
-echo "   Purgando la caché del dominio"
-curl -s -o /dev/null -X POST "https://api.cloudflare.com/client/v4/zones/$ZONE_ID/purge_cache" \
-  -H "Authorization: Bearer $TOKEN" -H 'content-type: application/json' \
-  -d '{"purge_everything":true}'
+if [[ -n "$TOKEN" ]]; then
+  echo "   Purgando la caché del dominio"
+  RESPUESTA=$(curl -s -X POST "https://api.cloudflare.com/client/v4/zones/$ZONE_ID/purge_cache" \
+    -H "Authorization: Bearer $TOKEN" -H 'content-type: application/json' \
+    -d '{"purge_everything":true}')
+  if grep -q '"success":true' <<<"$RESPUESTA"; then
+    echo "   Caché purgada"
+  else
+    echo "   AVISO: la purga ha fallado. El HTML nuevo puede tardar en verse."
+    echo "   Respuesta de Cloudflare: $(head -c 200 <<<"$RESPUESTA")"
+  fi
+else
+  echo "   AVISO: sin token no se puede purgar la caché."
+  echo "   El despliegue está subido, pero el HTML nuevo puede tardar en verse."
+fi
 
 echo
 echo "== 4/5 Comprobación"
