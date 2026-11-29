@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Por qué el DNS de casa acabó dentro de un mini PC</title>
+<meta name="description" content="Cómo moví el DNS y el DHCP de la casa a un servidor con AdGuard Home porque el router del operador no deja cambiar los DNS, y todo lo que se rompió por el camino.">
+<link rel="canonical" href="https://jesusefx.es/notas/por-que-el-dns-de-casa-acabo-en-un-mini-pc">
+<meta name="author" content="Jesús-Ángel Escartín García">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="jesusefx.es">
+<meta property="og:locale" content="es_ES">
+<meta property="og:url" content="https://jesusefx.es/notas/por-que-el-dns-de-casa-acabo-en-un-mini-pc">
+<meta property="og:title" content="Notas — jesusefx.es">
+<meta property="og:description" content="Artículos sobre sistemas, redes y el homelab de Jesús-Ángel Escartín García.">
+<meta property="og:image" content="https://jesusefx.es/favicon-512.png">
+<meta name="twitter:card" content="summary">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
+<meta name="theme-color" content="#0b0f14">
+<link rel="stylesheet" href="/estilo.css">
+<style>
+.meta { font-size: .82rem; color: var(--texto-3); margin-bottom: 32px; }
+.entradilla { color: var(--texto-2); font-size: 1.05rem; }
+.lista { display: grid; gap: 18px; margin-top: 28px; }
+.entrada {
+  display: block;
+  padding: 18px 20px;
+  border: 1px solid var(--linea);
+  border-radius: 8px;
+  background: var(--superficie);
+  text-decoration: none;
+  color: var(--texto);
+}
+.entrada:hover { border-color: #2b3d52; }
+.entrada h2 { margin: 0 0 6px; font-size: 1.05rem; color: var(--enlace); }
+.entrada p { margin: 0; color: var(--texto-2); font-size: .93rem; }
+</style>
+</head>
+<body>
+  <a class="saltar" href="#contenido">Ir al contenido</a>
+  <div class="wrap">
+    <header class="cabecera">
+      <a class="marca" href="/">jesusefx.es</a>
+      <nav>
+        <a href="/cv">Currículum</a>
+        <a href="/notas/" aria-current="page">Notas</a>
+        <a href="https://github.com/myheroxd" target="_blank" rel="noopener">GitHub</a>
+        <a href="/#contacto">Contacto</a>
+      </nav>
+    </header>
+    <main id="contenido">
+      <h1>Por qué el DNS de casa acabó dentro de un mini PC</h1>
+      <p class="meta">29 de noviembre de 2026 · 5 minutos</p>
+      <p class="entradilla">Quería que la publicidad se filtrara en todos los aparatos de casa, no solo en los que me acuerdo de configurar. El router no deja cambiar los DNS, así que el trabajo terminó dentro del servidor del homelab.</p>
+
+      <h2>El problema</h2>
+      <p>Tengo un bloqueador de anuncios en el navegador del PC y otro en el móvil, que no filtran nada cuando uso la tele, la tablet o el portátil de casa de alguien que viene de visita. La solución de red es de primero de curso: que el DNS de toda la casa sea un resolutor que filtre. Así, cualquier aparato que se conecte queda cubierto sin instalar nada.</p>
+      <p>En el homelab ya tenía AdGuard Home como DNS de la red de mi habitación, así que lo único que faltaba era que sirviera a toda la casa.</p>
+
+      <h2>El obstáculo: el router manda los DNS</h2>
+      <p>El DNS lo anuncia el DHCP. Cuando un aparato se conecta y pide dirección, el router le contesta con la IP, la puerta de enlace y los servidores DNS que debe usar. En mi router del operador esas dos casillas de DNS son del fabricante: están en gris, con las direcciones del operador, y no hay forma de editarlas.</p>
+      <p>Sin tocar eso, poner el filtro en ningún sitio no cambia lo que usan los aparatos.</p>
+
+      <h2>La única salida</h2>
+      <p>Si el que reparte las direcciones es el que dice qué DNS usar, la salida era mover el DHCP al servidor. AdGuard Home puede hacerlo, y así el filtro deja de ser una recomendación y pasa a ser lo que todos reciben al conectarse.</p>
+      <p>Antes de tocar nada apunté a mano las cuatro direcciones que importan —el servidor, el router y los dos nodos del mesh— porque en cuanto apague el DHCP del router, esas son las que no pueden cambiar de sitio.</p>
+
+      <h2>El huevo y la gallina</h2>
+      <p>El primer intento terminó con el servidor sin red. Tenía sentido en cuanto lo vi: el servidor pedía dirección por DHCP y el único DHCP que quedaba era él mismo. Se quedó esperando una respuesta que solo podía dar la máquina que estaba arrancando.</p>
+      <p>Se arregla con una dirección fija, que además es lo que corresponde a un servidor:</p>
+      <pre><code>auto enp2s0
+iface enp2s0 inet static
+    address 192.168.1.35/24
+    gateway 192.168.1.1
+    dns-nameservers 127.0.0.1 1.1.1.1</code></pre>
+      <p>El <code>127.0.0.1</code> es el propio AdGuard, y el <code>1.1.1.1</code> es la red de seguridad: si AdGuard no arranca, el servidor sigue pudiendo resolver nombres para actualizarse.</p>
+
+      <h2>El cortafuegos, y el orden de una regla</h2>
+      <p>Con el DHCP configurado, apagué el del router y lo probé desde el móvil. Nada: se quedaba en «Obteniendo dirección IP». En el servidor el contador de la regla de DHCP marcaba cero paquetes, así que la petición no llegaba ni a entrar.</p>
+      <p>El motivo estaba tres líneas más arriba en el fichero:</p>
+      <pre><code>ct state invalid drop
+...
+udp dport 67 accept</code></pre>
+      <p>Una petición DHCP sale de <code>0.0.0.0</code> hacia la dirección de difusión, y el seguimiento de conexiones la clasifica como inválida. La regla que la acepta estaba detrás de la que la tira, y una regla que se ejecuta después de un <code>drop</code> no existe. Movida la regla al principio, el móvil cogió dirección a la primera.</p>
+      <p>La lección no es del DHCP: en un cortafuegos, el orden es la mitad del trabajo.</p>
+
+      <h2>Y luego el DNS</h2>
+      <p>Coger dirección no es navegar. El móvil ya tenía IP, pero las páginas no cargaban porque el puerto 53 seguía cerrado. Con el cortafuegos solo abierto para SSH y el juego, AdGuard no podía responder a nadie de fuera de su propio equipo.</p>
+      <p>Fue añadir la regla del 53 y la del panel, y aparecer en el registro de consultas el móvil, la tele y el portátil filtrando publicidad.</p>
+
+      <h2>Lo que se pierde</h2>
+      <p>AdGuard solo puede anunciarse a sí mismo como DNS: no hay forma de decir «y si este no contesta, usa tal otro». Eso significa que si el servidor se cae, la casa se queda sin DNS hasta que vuelva. No es un drama —todo lo que ya está resuelto en caché sigue funcionando—, pero es una dependencia que antes no tenía.</p>
+      <p>La vuelta atrás es un minuto: reactivar el DHCP del router. Por eso el AdGuard que venía de fábrica en el router de la habitación sigue instalado, apagado, como plan B.</p>
+
+      <h2>Lo que falló por el camino</h2>
+      <ul>
+        <li>Probar el DHCP desde el propio servidor no demuestra nada. Le puse una interfaz virtual y no recibía ofertas: la petición sale por la misma tarjeta por la que entró y el switch no devuelve una difusión al puerto de origen. Hay que probarlo con un aparato de verdad.</li>
+        <li>El panel del router de la habitación mentía. Para apagar la radio de 2,4 GHz no basta con desactivar la radio: hay dos capas, el cambio no sobrevive al reinicio y el driver reescribe su propio perfil al arrancar. Y el interruptor del panel sigue en verde aunque no haya radio.</li>
+        <li>Un servidor que reparte DHCP no puede pedir dirección por DHCP. Obvio después, no antes.</li>
+      </ul>
+
+      <h2>Resultado</h2>
+      <p>Toda la casa pasa por un único resolutor que filtra, con sus estadísticas y su lista de bloqueo, y las direcciones las reparte el mismo equipo. Las cuatro que no pueden moverse están reservadas por dirección física, y el rango de reparto empieza por encima de la dirección del servidor para no dársela nunca a nadie.</p>
+      <p>Es más frágil que dejarlo todo en el router: hay un equipo más del que depender. A cambio, el filtrado funciona en aparatos donde nunca podría instalar nada, y eso era justo el objetivo.</p>
+    </main>
+    <footer>
+      <span>© 2026 · jesusefx.es</span>
+      <a href="/privacidad">Privacidad</a>
+      <a href="/aviso-legal">Aviso legal</a>
+    </footer>
+  </div>
+</body>
+</html>
