@@ -32,8 +32,17 @@ echo "== 2/4 Leyendo los enlaces del Worker"
 AJUSTES="$(mktemp)"
 trap 'rm -f "$AJUSTES"' EXIT
 
-if ! curl -s -H "Authorization: Bearer $TOKEN" -o "$AJUSTES" "$API/settings"; then
-  echo "ERROR: no se pudo leer la configuración del Worker."
+CODIGO="$(curl -s -o "$AJUSTES" -w "%{http_code}" -H "Authorization: Bearer $TOKEN" "$API/settings")" || CODIGO="000"
+if [[ "$CODIGO" == "403" ]]; then
+  echo "ERROR: el token no tiene permiso de Workers Scripts."
+  echo "       El token de ~/.config/cloudflare/deploy-token es solo para purgar"
+  echo "       la caché de jesusefx.es; sirve para deploy-web.sh, no para este."
+  echo "       Para desplegar el Worker contacto hace falta una credencial con"
+  echo "       Workers Scripts: en Cloudflare, Mi perfil → Tokens de API."
+  exit 1
+fi
+if [[ "$CODIGO" != "200" ]]; then
+  echo "ERROR: no se pudo leer la configuración del Worker (HTTP $CODIGO)."
   exit 1
 fi
 
