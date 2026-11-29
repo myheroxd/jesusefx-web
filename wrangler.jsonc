@@ -1,0 +1,18 @@
+{
+  // Worker del formulario de contacto (api.jesusefx.es).
+  // Los secretos ACCESS_AUD y TURNSTILE_SECRET viven en el propio Worker:
+  // se gestionan con `npx wrangler secret put <nombre>` y sobreviven a los despliegues.
+  "name": "contacto",
+  "main": "worker.js",
+  "compatibility_date": "2026-11-13",
+  // Sin dominio de workers.dev ni URLs de previsualización: el Worker solo debe
+  // responder en api.jesusefx.es, que es donde está la ruta y Access delante.
+  "workers_dev": false,
+  "preview_urls": false,
+  "kv_namespaces": [
+    { "binding": "MENSAJES", "id": "9beae6ab529d415b9376ee015933154f" }
+  ],
+  "vars": {
+    "ACCESS_TEAM": "holy-field-ca19.cloudflareaccess.com"
+  }
+}
