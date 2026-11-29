@@ -26,7 +26,7 @@
   </url>
   <url>
     <loc>https://jesusefx.es/notas/</loc>
-    <lastmod>2026-11-17</lastmod>
+    <lastmod>2026-11-29</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -46,6 +46,6 @@
   <url>
     <loc>https://jesusefx.es/notas/por-que-el-dns-de-casa-acabo-en-un-mini-pc</loc>
     <lastmod>2026-11-29</lastmod>
-    <priority>0.6</priority>
+    <changefreq>yearly</changefreq>
   </url>
 </urlset>
