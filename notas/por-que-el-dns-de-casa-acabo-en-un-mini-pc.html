@@ -55,16 +55,16 @@
       <p class="entradilla">Quería que la publicidad se filtrara en todos los aparatos de casa, no solo en los que me acuerdo de configurar. El router no deja cambiar los DNS, así que el trabajo terminó dentro del servidor del homelab.</p>
 
       <h2>El problema</h2>
-      <p>Tengo un bloqueador de anuncios en el navegador del PC y otro en el móvil, que no filtran nada cuando uso la tele, la tablet o el portátil de casa de alguien que viene de visita. La solución de red es de primero de curso: que el DNS de toda la casa sea un resolutor que filtre. Así, cualquier aparato que se conecte queda cubierto sin instalar nada.</p>
+      <p>Tengo un bloqueador de anuncios en el navegador del PC y otro en el móvil, que no filtran nada cuando uso la tele, la tablet o el portátil de casa de alguien que viene de visita. La solución de red es de primero de curso. Basta con que el DNS de toda la casa sea un resolutor que filtre. Así, cualquier aparato que se conecte queda cubierto sin instalar nada.</p>
       <p>En el homelab ya tenía AdGuard Home como DNS de la red de mi habitación, así que lo único que faltaba era que sirviera a toda la casa.</p>
 
       <h2>El obstáculo: el router manda los DNS</h2>
       <p>El DNS lo anuncia el DHCP. Cuando un aparato se conecta y pide dirección, el router le contesta con la IP, la puerta de enlace y los servidores DNS que debe usar. En mi router del operador esas dos casillas de DNS son del fabricante: están en gris, con las direcciones del operador, y no hay forma de editarlas.</p>
-      <p>Sin tocar eso, poner el filtro en ningún sitio no cambia lo que usan los aparatos.</p>
+      <p>Sin tocar esas casillas, da igual dónde ponga el filtro. Los aparatos seguirán preguntando al operador.</p>
 
       <h2>La única salida</h2>
       <p>Si el que reparte las direcciones es el que dice qué DNS usar, la salida era mover el DHCP al servidor. AdGuard Home puede hacerlo, y así el filtro deja de ser una recomendación y pasa a ser lo que todos reciben al conectarse.</p>
-      <p>Antes de tocar nada apunté a mano las cuatro direcciones que importan —el servidor, el router y los dos nodos del mesh— porque en cuanto apague el DHCP del router, esas son las que no pueden cambiar de sitio.</p>
+      <p>Antes de tocar nada apunté a mano las cuatro direcciones que importan: el servidor, el router y los dos nodos del mesh. En cuanto apague el DHCP del router, esas son las que no pueden cambiar de sitio.</p>
 
       <h2>El huevo y la gallina</h2>
       <p>El primer intento terminó con el servidor sin red. Tenía sentido en cuanto lo vi: el servidor pedía dirección por DHCP y el único DHCP que quedaba era él mismo. Se quedó esperando una respuesta que solo podía dar la máquina que estaba arrancando.</p>
@@ -77,20 +77,20 @@ iface enp2s0 inet static
       <p>El <code>127.0.0.1</code> es el propio AdGuard, y el <code>1.1.1.1</code> es la red de seguridad: si AdGuard no arranca, el servidor sigue pudiendo resolver nombres para actualizarse.</p>
 
       <h2>El cortafuegos, y el orden de una regla</h2>
-      <p>Con el DHCP configurado, apagué el del router y lo probé desde el móvil. Nada: se quedaba en «Obteniendo dirección IP». En el servidor el contador de la regla de DHCP marcaba cero paquetes, así que la petición no llegaba ni a entrar.</p>
+      <p>Con el DHCP configurado, apagué el del router y lo probé desde el móvil. Nada. Se quedaba en «Obteniendo dirección IP». En el servidor el contador de la regla de DHCP marcaba cero paquetes, así que la petición no llegaba ni a entrar.</p>
       <p>El motivo estaba tres líneas más arriba en el fichero:</p>
       <pre><code>ct state invalid drop
 ...
 udp dport 67 accept</code></pre>
       <p>Una petición DHCP sale de <code>0.0.0.0</code> hacia la dirección de difusión, y el seguimiento de conexiones la clasifica como inválida. La regla que la acepta estaba detrás de la que la tira, y una regla que se ejecuta después de un <code>drop</code> no existe. Movida la regla al principio, el móvil cogió dirección a la primera.</p>
-      <p>La lección no es del DHCP: en un cortafuegos, el orden es la mitad del trabajo.</p>
+      <p>La lección no es del DHCP. En un cortafuegos, el orden es la mitad del trabajo.</p>
 
       <h2>Y luego el DNS</h2>
       <p>Coger dirección no es navegar. El móvil ya tenía IP, pero las páginas no cargaban porque el puerto 53 seguía cerrado. Con el cortafuegos solo abierto para SSH y el juego, AdGuard no podía responder a nadie de fuera de su propio equipo.</p>
       <p>Fue añadir la regla del 53 y la del panel, y aparecer en el registro de consultas el móvil, la tele y el portátil filtrando publicidad.</p>
 
       <h2>Lo que se pierde</h2>
-      <p>AdGuard solo puede anunciarse a sí mismo como DNS: no hay forma de decir «y si este no contesta, usa tal otro». Eso significa que si el servidor se cae, la casa se queda sin DNS hasta que vuelva. No es un drama —todo lo que ya está resuelto en caché sigue funcionando—, pero es una dependencia que antes no tenía.</p>
+      <p>AdGuard solo puede anunciarse a sí mismo como DNS. No hay forma de decir «y si este no contesta, usa tal otro». Eso significa que si el servidor se cae, la casa se queda sin DNS hasta que vuelva. No es un drama, porque lo que ya está resuelto en caché sigue funcionando, pero es una dependencia que antes no tenía.</p>
       <p>La vuelta atrás es un minuto: reactivar el DHCP del router. Por eso el AdGuard que venía de fábrica en el router de la habitación sigue instalado, apagado, como plan B.</p>
 
       <h2>Lo que falló por el camino</h2>
@@ -102,7 +102,7 @@ udp dport 67 accept</code></pre>
 
       <h2>Resultado</h2>
       <p>Toda la casa pasa por un único resolutor que filtra, con sus estadísticas y su lista de bloqueo, y las direcciones las reparte el mismo equipo. Las cuatro que no pueden moverse están reservadas por dirección física, y el rango de reparto empieza por encima de la dirección del servidor para no dársela nunca a nadie.</p>
-      <p>Es más frágil que dejarlo todo en el router: hay un equipo más del que depender. A cambio, el filtrado funciona en aparatos donde nunca podría instalar nada, y eso era justo el objetivo.</p>
+      <p>Es más frágil que dejarlo todo en el router, porque hay un equipo más del que depender. A cambio, el filtrado funciona en aparatos donde nunca podría instalar nada, y eso era justo el objetivo.</p>
     </main>
     <footer>
       <span>© 2026 · jesusefx.es</span>
