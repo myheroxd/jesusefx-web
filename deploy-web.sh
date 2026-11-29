@@ -61,9 +61,9 @@ desplegar_con_oauth() {
   CLOUDFLARE_ACCOUNT_ID="$ACCOUNT_ID" npx -y wrangler@4.164.0 deploy
 }
 
-# El token del fichero solo sirve para purgar la caché: no tiene permisos de
-  # Workers. El despliegue va por la sesión de Wrangler, y el token queda de
-  # reserva para cuando esa sesión no exista.
+  # El token del fichero solo sirve para purgar la caché: no tiene permisos
+  # de Workers. El despliegue va por la sesión de Wrangler, y el token queda
+  # de reserva para cuando esa sesión no exista.
   SESION_WRANGLER="$HOME/.config/.wrangler/config/default.toml"
   MODO=""
   if [[ -f "$SESION_WRANGLER" ]]; then
