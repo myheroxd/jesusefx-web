@@ -88,8 +88,10 @@ curl -s -o /dev/null -X POST "https://api.cloudflare.com/client/v4/zones/$ZONE_I
 
 echo
 echo "== 4/5 Comprobación"
-for u in / /cv /cv.pdf /cv-en.pdf /privacidad /aviso-legal /notas/ /sitemap.xml /robots.txt; do
-  printf '%-16s ' "$u"
+for u in / /cv /cv.pdf /cv-en.pdf /privacidad /aviso-legal /notas/ \
+         /notas/tunel-cloudflare-ssh /notas/desplegar-web-sin-panel \
+         /notas/por-que-el-dns-de-casa-acabo-en-un-mini-pc /sitemap.xml /robots.txt; do
+  printf '%-52s ' "$u"
   curl -s -o /dev/null -w '%{http_code}\n' "https://jesusefx.es$u"
 done
 printf '%-16s ' "404"
