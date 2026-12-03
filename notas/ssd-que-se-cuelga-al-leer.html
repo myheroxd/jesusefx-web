@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Un SSD que se cuelga al leer</title>
+<meta name="description" content="Un SSD de 480 GB nuevo que se enumera, dice su capacidad y se cuelga treinta segundos en la primera lectura. Qué se descartó y qué queda por probar.">
+<link rel="canonical" href="https://jesusefx.es/notas/ssd-que-se-cuelga-al-leer">
+<meta name="author" content="Jesús-Ángel Escartín García">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="jesusefx.es">
+<meta property="og:locale" content="es_ES">
+<meta property="og:url" content="https://jesusefx.es/notas/ssd-que-se-cuelga-al-leer">
+<meta property="og:title" content="Un SSD que se cuelga al leer">
+<meta property="og:description" content="Se enumera, dice su capacidad y se cuelga en la primera lectura. Un diagnóstico por descarte, contado.">
+<meta property="og:image" content="https://jesusefx.es/favicon-512.png">
+<meta name="twitter:card" content="summary">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
+<meta name="theme-color" content="#0b0f14">
+<link rel="stylesheet" href="/estilo.css">
+<style>
+.meta { font-size: .82rem; color: var(--texto-3); margin-bottom: 32px; }
+.entradilla { color: var(--texto-2); font-size: 1.05rem; }
+</style>
+</head>
+<body>
+  <a class="saltar" href="#contenido">Ir al contenido</a>
+  <div class="wrap">
+    <header class="cabecera">
+      <a class="marca" href="/">jesusefx.es</a>
+      <nav>
+        <a href="/cv">Currículum</a>
+        <a href="/notas/" aria-current="page">Notas</a>
+        <a href="https://github.com/myheroxd" target="_blank" rel="noopener">GitHub</a>
+        <a href="/#contacto">Contacto</a>
+      </nav>
+    </header>
+    <main id="contenido">
+      <h1>Un SSD que se cuelga al leer</h1>
+      <p class="meta">3 de diciembre de 2026 · 5 minutos</p>
+      <p class="entradilla">Compré un SSD de 480 GB para usarlo como disco de sistema en el equipo viejo de casa. Al conectarlo por USB pasó algo que no había visto antes: el disco se presentaba, decía cuánto tenía, y se quedaba mudo en la primera lectura.</p>
+
+      <h2>El síntoma</h2>
+      <p>El disco aparece en el arranque del kernel como un disco más de tipo directo, con su firmware. <code>smartctl</code> lo ve, y hasta es capaz de leer la capacidad: 480 GB, un número redondo y correcto. Todo apunta a que el disco está bien hasta que se le pide el primer sector.</p>
+      <p>Ahí se acaba el idilio. La lectura no devuelve ni error ni datos: se queda colgada treinta segundos exactos, el xhci cancela la petición, resetea el dispositivo y el disco desaparece del bus. El mismo ciclo, una y otra vez. En el registro se ve el patrón:</p>
+      <pre><code>[  45.123] uas_eh_abort_handler 0 uas-tag 1 inflight: CMD IN
+[  45.123] sd 6:0:0:0: [sdc] tag#1 CDB: Read(10) 28 00 00 00 00 00 00 00 08 00</code></pre>
+      <p>Y siempre después: <code>usb 2-1: reset SuperSpeed USB device</code>. Un <code>Read(10)</code> a un sector, un timeout de treinta segundos y un reset. Es un cuelgue del aparato, no un error del sistema de archivos: aún no hay sistema de archivos que leer.</p>
+
+      <h2>Primero, descartar lo barato</h2>
+      <p>El sospechoso más probable era el adaptador SATA-USB, un puente barato de los que se venden para conectar discos sueltos. Para descartarlo, conecté en el mismo adaptador y el mismo puerto el disco del portátil que acababa de vaciar. Funcionó: lecturas completas, sin cuelgues, a velocidad de lo que da el puente.</p>
+      <p>Con eso quedaban dos culpables posibles: el SSD o la combinación del disco con ese controlador. El adaptador, al menos, no era el problema.</p>
+
+      <h2>El driver, UAS</h2>
+      <p>El puente usa UAS, el modo de transporte moderno para USB. El primer intento fue forzar el otro camino, el antiguo <code>usb-storage</code>, que es mucho más lento pero también más tolerante. Se hace con una regla en <code>/etc/modprobe.d</code> que bloquea el módulo para ese dispositivo y un parámetro que espera quince segundos antes de hablarle al disco.</p>
+      <p>No sirvió: el kernel intentaba enlazar el disco con el driver genérico y la operación devolvía error de entrada/salida, sin poder asignar el dispositivo. Y para cuando quise deshacerlo, el propio módulo se quedó en estado <em>D</em>, colgado en una llamada al hardware que no vuelve, y hubo que matar la terminal.</p>
+      <p>En el proceso, el disco de copias que estaba conectado por otro puerto perdió su driver a mitad de la prueba. Se recuperó volviendo a cargar el módulo y enlazando la interfaz a mano. Ese susto enseñó la lección del día: probar drivers a lo bruto afecta a todo lo que está enchufado.</p>
+
+      <h2>Lo que queda</h2>
+      <p>Con el adaptador descartado y el modo alternativo sin funcionar, la hipótesis que queda es que el SSD esté defectuoso. Pero USB es un mediador ruidoso: un disco que falla ahí puede funcionar en SATA nativo, y al revés. La prueba definitiva es meterlo en el equipo viejo, pincharlo como SATA y ver si el kernel lo lee sin cuelgues.</p>
+      <p>Esa prueba queda pendiente, y la nota quedará abierta hasta que la haga: si en SATA nativo lee bien, el problema era el puente USB; si se cuelga igual, es el disco. Es la única prueba que separa las dos cosas.</p>
+
+      <h2>Lo que falló por el camino</h2>
+      <ul>
+        <li>Confiar en que «se enumera y dice la capacidad» significa «funciona». Un disco puede contestar a la identificación y morir en la primera lectura de datos.</li>
+        <li>Probar un módulo del kernel con el resto de discos conectados: al descargar UAS, el disco de copias se quedó sin driver a mitad de la tarde.</li>
+        <li>Usar <code>modprobe</code> como quien pulsa un botón. Si el hardware no responde, el proceso se queda en estado <em>D</em> y no hay Ctrl+C que lo salve.</li>
+      </ul>
+
+      <h2>Resultado</h2>
+      <p>Un SSD de 480 GB que identifica bien y lee mal por USB, un adaptador que no es el culpable y una prueba nativa pendiente. La nota no tiene final feliz todavía: cuando pase por SATA, se sabrá si era el disco o el puente. Mientras tanto, el disco viejo del portátil sigue haciendo de conejillo de indias del adaptador, y el SSD espera en su caja.</p>
+    </main>
+    <footer>
+      <span>© 2026 · jesusefx.es</span>
+      <a href="/privacidad">Privacidad</a>
+      <a href="/aviso-legal">Aviso legal</a>
+    </footer>
+  </div>
+</body>
+</html>
