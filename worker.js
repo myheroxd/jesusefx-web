@@ -33,6 +33,13 @@ export default {
       return new Response(null, { status: 204, headers: CORS });
     }
 
+    // Este Worker solo expone endpoints, no páginas: nada que indexar.
+    if (url.pathname === '/robots.txt') {
+      return new Response('User-agent: *\nDisallow: /\n', {
+        headers: { 'Content-Type': 'text/plain; charset=utf-8' },
+      });
+    }
+
     if (url.pathname === '/contact') {
       return procesarContacto(request, env);
     }
