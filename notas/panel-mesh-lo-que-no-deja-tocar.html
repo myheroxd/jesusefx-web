@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lo que el panel de mi mesh no deja tocar</title>
+<meta name="description" content="Dos nodos ZTE H196Q, un panel web que parece completo y una asimetría escondida: el agente no tiene radio propia que configurar. Canales, potencia y lo que el firmware no ofrece.">
+<link rel="canonical" href="https://jesusefx.es/notas/panel-mesh-lo-que-no-deja-tocar">
+<meta name="author" content="Jesús-Ángel Escartín García">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="jesusefx.es">
+<meta property="og:locale" content="es_ES">
+<meta property="og:url" content="https://jesusefx.es/notas/panel-mesh-lo-que-no-deja-tocar">
+<meta property="og:title" content="Lo que el panel de mi mesh no deja tocar">
+<meta property="og:description" content="Un panel que parece igual en los dos nodos y no lo es. Canales, potencia, y lo que el firmware de operadora no ofrece.">
+<meta property="og:image" content="https://jesusefx.es/favicon-512.png">
+<meta name="twitter:card" content="summary">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
+<meta name="theme-color" content="#0b0f14">
+<link rel="stylesheet" href="/estilo.css">
+</head>
+<body>
+  <a class="saltar" href="#contenido">Ir al contenido</a>
+  <div class="wrap">
+    <header class="cabecera">
+      <a class="marca" href="/">jesusefx.es</a>
+      <nav>
+        <a href="/cv">Currículum</a>
+        <a href="/notas/" aria-current="page">Notas</a>
+        <a href="https://github.com/myheroxd" target="_blank" rel="noopener">GitHub</a>
+        <a href="/#contacto">Contacto</a>
+      </nav>
+    </header>
+    <main id="contenido">
+      <h1>Lo que el panel de mi mesh no deja tocar</h1>
+      <p class="meta">3 de diciembre de 2026 · 5 minutos</p>
+      <p class="entradilla">Dos nodos ZTE H196Q de operadora, el mismo firmware, el mismo aspecto. Quería sacarles más partido al wifi, y el panel web parecía el sitio. Daba más de lo que parecía, y bastante menos de lo que promete.</p>
+
+      <h2>Un panel que parece igual en los dos nodos</h2>
+      <p>El mesh se administra desde el nodo que hace de controlador. En mi caso, el segundo nodo trabaja como <em>agente</em>, en modo puente: tiene su propio panel web, con el mismo diseño, el mismo menú superior y las mismas pestañas. Hasta ahí, todo normal.</p>
+      <p>La diferencia aparece al entrar. El controlador tiene Topología, Red local con WLAN básica, WLAN avanzada y Band Steering, control de ancho de banda, y Gestión y diagnóstico. El agente tiene Red local con estado, FTP, DMS y Samba, y Gestión y diagnóstico. Ni topología, ni tarjeta de radio, ni band steering.</p>
+      <p>No está roto: la radio del agente se configura a través del controlador y el nodo la hereda. La consecuencia práctica es la que importa: <strong>no se puede fijar un canal distinto para cada nodo</strong>. Lo que se toque en el controlador vale para los dos, y eso limita mucho la idea intuitiva de repartirse los canales.</p>
+
+      <h2>Cómo sacar el mapa completo</h2>
+      <p>El panel no es una web moderna con rutas bonitas: es una aplicación antigua que carga cada pantalla por partes. Las plantillas se leen por la URL del tipo <code>/?_type=menuView&amp;_tag=nombre</code>, y los datos en vivo llegan por otra, <code>/?_type=menuData&amp;_tag=fichero.lua</code>. Con las dos se puede reconstruir el mapa entero sin navegar a mano: qué pantallas existen, qué campos tienen y qué opciones ofrecen.</p>
+      <p>Para listar los menús, la propia página deja un objeto con el árbol completo. Se vuelca y se recorre. La pega es que los datos en vivo necesitan sesión: en cuanto caduca, las plantillas se siguen leyendo, pero los valores responden que la sesión ha expirado. Volver a entrar como administrador y repetirlo.</p>
+
+      <h2>Lo que sí se puede tocar</h2>
+      <p>Bastante, en realidad: canal fijo o automático por radio, ancho de banda de 20, 40 u 80 MHz en 5 GHz, potencia en saltos de 100, 80, 60, 40 y 20 %, SSIDs separados por radio, band steering, umbrales de roaming, y los modos de cifrado del firmware.</p>
+      <p>Y lo que no: este firmware no tiene 6 GHz, ni 160 MHz, ni WPA3, ni 802.11k/v/r. En 5 GHz el desplegable de canales no llega a los altos: solo aparecen los bloques de 36 a 64 y de 100 a 128. Nada de 149 a 165, que es donde suele estar el resto de la casa. Tampoco hay DFS utilizable.</p>
+
+      <h2>El plan que apliqué</h2>
+      <p>Antes de elegir canal, medí. Un escaneo desde el portátil con <code>nmcli</code> dio las redes vecinas y su canal: en 2,4 GHz, cinco en el 1, cuatro en el 3, cinco en el 6 y un montón en el 11; en 5 GHz, un par en el 36, uno en el 48, dos en el 56, dos en el 60 y varios en el 100 y el 108.</p>
+      <p>Con eso, la decisión fue sencilla: 5 GHz fijo en el 36, que abre el bloque 36–48 y no usa DFS ni canales altos. 2,4 GHz en automático, para que cada nodo elija el suyo en vez de forzar a los dos al mismo. Y la potencia de 2,4 bajada al 60 %, porque esa banda es la de alcance y no la de velocidad. Con eso, un escaneo posterior dejó los dos nodos en el 36, donde apenas hay un vecino flojo, y el 2,4 repartido en el 6 y el 9.</p>
+
+      <h2>Lo que falló por el camino</h2>
+      <ul>
+        <li>Creí que podía darle a cada nodo su propio canal. Al abrir el panel del agente y no encontrar la tarjeta de radio, se acabó la idea: el hereda, no configura.</li>
+        <li>El desplegable de canales de 5 GHz mezcla «Auto» con números. Elegir el 122 no vale: el 122 es el centro de un bloque, y lo que hay que elegir es el canal de arranque, el 116.</li>
+        <li>El escaneo desde el portátil engaña si estás pegado a un nodo: las señales salen redondeadas y no sirve para medir cuánto mejora un cambio de potencia. Para eso hay que alejarse o usar otra herramienta.</li>
+        <li>La sesión del panel caduca rápido y deja a medias cualquier lectura de datos en vivo. Las plantillas no caducan; los valores sí.</li>
+      </ul>
+
+      <h2>Resultado</h2>
+      <p>La red quedó con el 5 GHz fijo en el 36 en los dos nodos, el 2,4 en automático y la potencia de 2,4 al 60 %. No es magia: el límite es el firmware de operadora y el hecho de que el agente no tenga panel de radio. Pero ahora sé qué puedo tocar, qué no, y dónde está cada opción. Con el mapa del panel a mano, cualquier ajuste futuro es una consulta, no una exploración.</p>
+    </main>
+    <footer>
+      <span>© 2026 · jesusefx.es</span>
+      <a href="/privacidad">Privacidad</a>
+      <a href="/aviso-legal">Aviso legal</a>
+    </footer>
+  </div>
+</body>
+</html>
