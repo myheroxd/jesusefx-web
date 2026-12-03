@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cómo vacié dos discos viejos sin perder lo que guardaban</title>
+<meta name="description" content="Dos discos de portátil de 2010 con Windows: cómo se leen sin tocarlos, se copian con verificación, se ceran con dd y se dejan etiquetados y vacíos.">
+<link rel="canonical" href="https://jesusefx.es/notas/vaciar-discos-viejos">
+<meta name="author" content="Jesús-Ángel Escartín García">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="jesusefx.es">
+<meta property="og:locale" content="es_ES">
+<meta property="og:url" content="https://jesusefx.es/notas/vaciar-discos-viejos">
+<meta property="og:title" content="Cómo vacié dos discos viejos sin perder lo que guardaban">
+<meta property="og:description" content="Leer sin tocar, copiar con verificación, cerar con dd y etiquetar. Y por qué dd avisa de que no queda espacio cuando sí ha terminado.">
+<meta property="og:image" content="https://jesusefx.es/favicon-512.png">
+<meta name="twitter:card" content="summary">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
+<meta name="theme-color" content="#0b0f14">
+<link rel="stylesheet" href="/estilo.css">
+<style>
+.meta { font-size: .82rem; color: var(--texto-3); margin-bottom: 32px; }
+.entradilla { color: var(--texto-2); font-size: 1.05rem; }
+.lista { display: grid; gap: 18px; margin-top: 28px; }
+.entrada {
+  display: block;
+  padding: 18px 20px;
+  border: 1px solid var(--linea);
+  border-radius: 8px;
+  background: var(--superficie);
+  text-decoration: none;
+  color: var(--texto);
+}
+.entrada:hover { border-color: #2b3d52; }
+.entrada h2 { margin: 0 0 6px; font-size: 1.05rem; color: var(--enlace); }
+.entrada p { margin: 0; color: var(--texto-2); font-size: .93rem; }
+</style>
+</head>
+<body>
+  <a class="saltar" href="#contenido">Ir al contenido</a>
+  <div class="wrap">
+    <header class="cabecera">
+      <a class="marca" href="/">jesusefx.es</a>
+      <nav>
+        <a href="/cv">Currículum</a>
+        <a href="/notas/" aria-current="page">Notas</a>
+        <a href="https://github.com/myheroxd" target="_blank" rel="noopener">GitHub</a>
+        <a href="/#contacto">Contacto</a>
+      </nav>
+    </header>
+    <main id="contenido">
+      <h1>Cómo vacié dos discos viejos sin perder lo que guardaban</h1>
+      <p class="meta">3 de diciembre de 2026 · 5 minutos</p>
+      <p class="entradilla">Dos discos de portátil de 320 GB, de 2010, con una instalación de Windows encima. Uno guardaba fotos y documentos; el otro, copias de perfiles de varios equipos. Quería los datos a salvo y los discos vacíos y reutilizables.</p>
+
+      <h2>El problema</h2>
+      <p>Ninguno de los dos se había usado en años y no sabía en qué estado estaban. La tentación es conectarlos y ponerse a borrar, pero entonces se pierde lo que hubiera dentro. El orden tenía que ser el contrario: primero leer, después copiar, después vaciar, y solo al final formatear.</p>
+      <p>El primer detalle incómodo fue que uno de los dos estaba convertido en <em>disco dinámico</em> de Windows, un formato que Linux entiende a medias y que el kernel recibió con el aviso de que su base de datos estaba corrupta. Aun así, sus tres particiones se montaron una a una y se pudieron recorrer enteras.</p>
+
+      <h2>Leer sin tocar</h2>
+      <p>Los discos se montaron en <strong>solo lectura</strong>. Un disco que no conoces no se repara con un <code>fsck</code>: se lee. Montado así, el sistema de archivos se abre como cualquier carpeta y todo lo que se haga es de consulta, sin riesgo de escribir encima de lo que se quiere salvar.</p>
+      <p>En uno de ellos, dentro de la papelera, apareció una base de datos de contraseñas y un fichero con la clave del sistema. Recuperarlo fue un recordatorio: la papelera no es un sitio seguro, pero es un sitio del que la gente saca cosas.</p>
+
+      <h2>Copiar sin fiarse del tamaño</h2>
+      <p>La copia se hizo con <code>cp -a</code>, que conserva permisos y fechas, dejando fuera la papelera y la carpeta de información del sistema. Y aquí hay una trampa clásica: comparar el tamaño de las carpetas no demuestra nada. Para verificar de verdad se cuentan los archivos en origen y en destino, y se comparan unos cuantos <code>md5</code> elegidos al azar. Si el número cuadra y los hashes cuadran, la copia es de fiar.</p>
+
+      <h2>Vaciar de verdad</h2>
+      <p>Con los datos a salvo, el disco se escribe entero con ceros. Nada de borrado rápido ni de formatear por encima: si el disco va a salir de casa, se ceran los 320 GB.</p>
+      <pre><code>sudo dd if=/dev/zero of=/dev/sdb bs=4M status=progress</code></pre>
+      <p>El primer disco tardó cerca de dos horas. El segundo, media: la diferencia no era el estado del disco, sino el enlace. Uno había estado conectado a un puerto SATA de 1,5 Gb/s y el otro a uno de 3 Gb/s.</p>
+
+      <h2>El error que no es un error</h2>
+      <p>Al terminar, <code>dd</code> escupe un mensaje preocupante: <em>no queda espacio en el dispositivo</em>. El susto dura hasta que se lee el resumen. El disco se ha escrito entero; el error es solo que el último bloque de 4 MB no cabía en los 1,3 MB que quedaban. La escritura terminó, la contabilidad del último trozo, no.</p>
+      <p>La comprobación que sí vale es leer por muestras: 16 MB al principio, a la mitad y al final, y comparar con ceros. Si se quiere la certeza completa, se compara el disco entero con <code>/dev/zero</code> usando su tamaño exacto:</p>
+      <pre><code>sudo cmp -n $(sudo blockdev --getsize64 /dev/sdb) /dev/sdb /dev/zero</code></pre>
+
+      <h2>Formatear y etiquetar</h2>
+      <p>El formateo final fue exFAT, que no necesita nada especial y lo lee cualquier sistema. Antes, una tabla de particiones nueva y una sola partición. La etiqueta tiene un límite de once caracteres que no es evidente hasta que el formateador te lo rechaza, y hay que comprobarla con el disco desmontado: con el sistema de archivos montado, la herramienta se niega a abrirlo.</p>
+      <p>Los dos discos acabaron con nombre propio, sin rastro del propietario anterior y con las copias de sus datos guardadas aparte.</p>
+
+      <h2>Lo que falló por el camino</h2>
+      <ul>
+        <li>Redirigir la salida de un comando con <code>sudo</code> a un fichero de <code>/root</code> no funciona: la redirección la hace la shell del usuario antes de que <code>sudo</code> entre. El fichero hay que escribirlo en el directorio propio y leerlo desde ahí.</li>
+        <li>Lancé el formateo mientras la verificación completa seguía leyendo el disco. El resultado no dice nada: comparar un disco que está cambiando siempre da error. La verificación se hace antes o no se hace.</li>
+        <li>El resumen de <code>dd</code> es la fuente de verdad, no el mensaje de error. Ahí estaba escrito que se habían copiado los 320 GB exactos.</li>
+      </ul>
+
+      <h2>Resultado</h2>
+      <p>Dos discos de 320 GB vacíos, con etiqueta, formateados en exFAT y listos para lo que haga falta. Los datos de los dos están en una copia aparte, verificada archivo a archivo, y la papelera del primero se revisó antes de tirarla. Lo único que se quedó por el camino fue una imagen de fábrica de un portátil de 2010 que ya no existe.</p>
+    </main>
+    <footer>
+      <span>© 2026 · jesusefx.es</span>
+      <a href="/privacidad">Privacidad</a>
+      <a href="/aviso-legal">Aviso legal</a>
+    </footer>
+  </div>
+</body>
+</html>
