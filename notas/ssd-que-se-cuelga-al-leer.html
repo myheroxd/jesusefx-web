@@ -38,7 +38,7 @@
     </header>
     <main id="contenido">
       <h1>Un SSD que se cuelga al leer</h1>
-      <p class="meta">3 de diciembre de 2026 · 5 minutos</p>
+      <p class="meta">3 de diciembre de 2026 · actualizado el 5 · 6 minutos</p>
       <p class="entradilla">Compré un SSD de 480 GB para usarlo como disco de sistema en el equipo viejo de casa. Al conectarlo por USB pasó algo que no había visto antes: el disco se presentaba, decía cuánto tenía, y se quedaba mudo en la primera lectura.</p>
 
       <h2>El síntoma</h2>
@@ -57,9 +57,10 @@
       <p>No sirvió: el kernel intentaba enlazar el disco con el driver genérico y la operación devolvía error de entrada/salida, sin poder asignar el dispositivo. Y para cuando quise deshacerlo, el propio módulo se quedó en estado <em>D</em>, colgado en una llamada al hardware que no vuelve, y hubo que matar la terminal.</p>
       <p>En el proceso, el disco de copias que estaba conectado por otro puerto perdió su driver a mitad de la prueba. Se recuperó volviendo a cargar el módulo y enlazando la interfaz a mano. Ese susto enseñó la lección del día: probar drivers a lo bruto afecta a todo lo que está enchufado.</p>
 
-      <h2>Lo que queda</h2>
-      <p>Con el adaptador descartado y el modo alternativo sin funcionar, la hipótesis que queda es que el SSD esté defectuoso. Pero USB es un mediador ruidoso: un disco que falla ahí puede funcionar en SATA nativo, y al revés. La prueba definitiva es meterlo en el equipo viejo, pincharlo como SATA y ver si el kernel lo lee sin cuelgues.</p>
-      <p>Esa prueba queda pendiente, y la nota quedará abierta hasta que la haga: si en SATA nativo lee bien, el problema era el puente USB; si se cuelga igual, es el disco. Es la única prueba que separa las dos cosas.</p>
+      <h2>La prueba que faltaba</h2>
+      <p>Con el adaptador descartado y el modo alternativo sin funcionar, quedaba una duda: USB es un mediador ruidoso, y un disco que falla ahí puede funcionar en SATA nativo. La prueba era meterlo en el equipo viejo y leerlo sin puente de por medio.</p>
+      <p>En SATA nativo hizo lo mismo: el kernel acumuló 195 comandos de lectura fallidos y <code>dd</code> no pudo leer un solo bloque, ni siquiera 512 bytes. El disco duro que comparte ese controlador leía sin problema, así que el puente quedó descartado del todo.</p>
+      <p>Al abrirlo, la explicación: la placa tiene controlador y memoria, pero <strong>no tiene chips de memoria flash</strong>. Dos huecos soldados y vacíos donde deberían ir. Es un disco falso que anuncia 480 GB y no guarda nada; por eso identificaba bien y moría en la primera lectura. Lo llevé a reclamar, no a reparar.</p>
 
       <h2>Lo que falló por el camino</h2>
       <ul>
@@ -69,7 +70,7 @@
       </ul>
 
       <h2>Resultado</h2>
-      <p>Un SSD de 480 GB que identifica bien y lee mal por USB, un adaptador que no es el culpable y una prueba nativa pendiente. La nota no tiene final feliz todavía: cuando pase por SATA, se sabrá si era el disco o el puente. Mientras tanto, el disco viejo del portátil sigue haciendo de conejillo de indias del adaptador, y el SSD espera en su caja.</p>
+      <p>Un SSD de 480 GB que identificaba bien y moría en la primera lectura, un adaptador que no era el culpable y una placa sin memoria dentro. El final no era un disco defectuoso: era un disco que no existe. La próxima vez, antes de pelear con drivers, mirar el hardware.</p>
     </main>
     <footer>
       <span>© 2026 · jesusefx.es</span>
