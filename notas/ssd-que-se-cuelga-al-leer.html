@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Un SSD que se cuelga al leer</title>
-<meta name="description" content="Un SSD de 480 GB nuevo que se enumera, dice su capacidad y se cuelga treinta segundos en la primera lectura. Qué se descartó y qué queda por probar.">
+<meta name="description" content="Un SSD de 480 GB que se enumera, dice su capacidad y se cuelga treinta segundos en la primera lectura. Qué se descartó hasta dar con un disco refabricado.">
 <link rel="canonical" href="https://jesusefx.es/notas/ssd-que-se-cuelga-al-leer">
 <meta name="author" content="Jesús-Ángel Escartín García">
 <meta property="og:type" content="article">
@@ -38,7 +38,7 @@
     </header>
     <main id="contenido">
       <h1>Un SSD que se cuelga al leer</h1>
-      <p class="meta">3 de diciembre de 2026 · actualizado el 5 · 6 minutos</p>
+      <p class="meta">3 de diciembre de 2026 · actualizado el 7 · 6 minutos</p>
       <p class="entradilla">Compré un SSD de 480 GB para usarlo como disco de sistema en el equipo viejo de casa. Al conectarlo por USB pasó algo que no había visto antes: el disco se presentaba, decía cuánto tenía, y se quedaba mudo en la primera lectura.</p>
 
       <h2>El síntoma</h2>
@@ -60,7 +60,7 @@
       <h2>La prueba que faltaba</h2>
       <p>Con el adaptador descartado y el modo alternativo sin funcionar, quedaba una duda: USB es un mediador ruidoso, y un disco que falla ahí puede funcionar en SATA nativo. La prueba era meterlo en el equipo viejo y leerlo sin puente de por medio.</p>
       <p>En SATA nativo hizo lo mismo: el kernel acumuló 195 comandos de lectura fallidos y <code>dd</code> no pudo leer un solo bloque, ni siquiera 512 bytes. El disco duro que comparte ese controlador leía sin problema, así que el puente quedó descartado del todo.</p>
-      <p>Al abrirlo, la explicación: la placa tiene controlador y memoria, pero <strong>no tiene chips de memoria flash</strong>. Dos huecos soldados y vacíos donde deberían ir. Es un disco falso que anuncia 480 GB y no guarda nada; por eso identificaba bien y moría en la primera lectura. Lo llevé a reclamar, no a reparar.</p>
+      <p>Al abrirlo, la explicación: no era un CL100 nuevo. La placa es de 2016, monta memoria Samsung con <strong>1.218 horas de uso</strong> y firmware genérico, y la etiqueta no lleva ni la marca ni el modelo de GoodRAM. Un disco refabricado con la NAND al límite, no un lote defectuoso.</p>
 
       <h2>Lo que falló por el camino</h2>
       <ul>
@@ -70,7 +70,7 @@
       </ul>
 
       <h2>Resultado</h2>
-      <p>Un SSD de 480 GB que identificaba bien y moría en la primera lectura, un adaptador que no era el culpable y una placa sin memoria dentro. El final no era un disco defectuoso: era un disco que no existe. La próxima vez, antes de pelear con drivers, mirar el hardware.</p>
+      <p>Un SSD de 480 GB que identificaba bien y moría en la primera lectura, un adaptador que no era el culpable y una unidad refabricada con la memoria gastada. Doce días de pruebas y ni un bloque recuperable; se destruyó y se tiró el 7 de diciembre. La próxima vez, antes de pelear con drivers, mirar el hardware.</p>
     </main>
     <footer>
       <span>© 2026 · jesusefx.es</span>
