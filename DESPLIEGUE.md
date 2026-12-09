@@ -20,6 +20,7 @@ Publicar cambios en `jesusefx.es`. La documentación del montaje está en [READM
 | `site.webmanifest` | Manifest para móvil |
 | `estilo.css` | Hoja de estilos común de notas y legales |
 | `comprobar.sh` | Comprueba el sitemap y las rutas publicadas |
+| `verificar-local.sh` | Comprueba enlaces internos y sitemap antes de publicar |
 
 ## Publicar
 
@@ -27,13 +28,14 @@ Publicar cambios en `jesusefx.es`. La documentación del montaje está en [READM
 ./deploy-web.sh "mensaje del commit"
 ```
 
-El script hace cinco cosas:
+El script hace seis cosas:
 
-1. Comprueba que el token de despliegue sigue activo.
-2. Copia los archivos del repositorio a `deploy-web/`.
-3. Prepara el paquete con su `wrangler.jsonc`.
-4. Despliega en Cloudflare y **purga la caché** del dominio.
-5. Comprueba las rutas con `curl` y sube el commit a GitHub.
+1. Ejecuta `verificar-local.sh`: enlaces internos y sitemap. Si algo falla, no despliega.
+2. Comprueba que el token de despliegue sigue activo.
+3. Copia los archivos del repositorio a `/tmp/site-build-web/`.
+4. Prepara el paquete con su `wrangler.jsonc`.
+5. Despliega en Cloudflare y **purga la caché** del dominio.
+6. Comprueba las rutas con `curl` y sube el commit a GitHub.
 
 Si el token no es válido, se para antes de tocar producción.
 
@@ -71,6 +73,16 @@ Vive en `~/.config/cloudflare/deploy-token`, con permisos 600 y fuera del reposi
 6. Opcional: enviar las URLs nuevas a IndexNow.
 
 ## Comprobar
+
+`./deploy-web.sh` ejecuta antes `verificar-local.sh`, que comprueba en local que
+los enlaces internos del HTML apuntan a ficheros existentes y que el sitemap
+coincide con las páginas publicables. Se puede lanzar suelto:
+
+```sh
+./verificar-local.sh
+```
+
+Ya publicado, el sitemap y las rutas vivas:
 
 ```sh
 ./comprobar.sh
