@@ -13,10 +13,15 @@ FILES=(index.html 404.html cv.html cv.pdf cv-en.pdf privacidad.html aviso-legal.
        favicon.svg favicon.ico favicon-32.png favicon-192.png favicon-512.png
        apple-touch-icon.png site.webmanifest)
 
-echo "== 1/6 Comprobando enlaces y sitemap en local"
+echo "== 1/6 Comprobando enlaces, sitemap y secretos"
 if ! "$SRC/verificar-local.sh" "$SRC"; then
   echo
   echo "ERROR: el sitio no cuadra (enlaces o sitemap). No se ha desplegado nada."
+  exit 1
+fi
+if ! ( cd "$SRC" && ./githooks/pre-commit --todo ); then
+  echo
+  echo "ERROR: hay algo que no debe subirse (secreto o dato personal). No se ha desplegado nada."
   exit 1
 fi
 
