@@ -21,6 +21,7 @@ Publicar cambios en `jesusefx.es`. La documentación del montaje está en [READM
 | `estilo.css` | Hoja de estilos común de notas y legales |
 | `comprobar.sh` | Comprueba el sitemap y las rutas publicadas |
 | `verificar-local.sh` | Comprueba enlaces internos y sitemap antes de publicar |
+| `githooks/pre-commit` | Bloquea secretos y datos personales en el commit |
 
 ## Publicar
 
@@ -30,7 +31,7 @@ Publicar cambios en `jesusefx.es`. La documentación del montaje está en [READM
 
 El script hace seis cosas:
 
-1. Ejecuta `verificar-local.sh`: enlaces internos y sitemap. Si algo falla, no despliega.
+1. Ejecuta `verificar-local.sh` (enlaces y sitemap) y `githooks/pre-commit --todo` (secretos y datos personales). Si algo falla, no despliega.
 2. Comprueba que el token de despliegue sigue activo.
 3. Copia los archivos del repositorio a `/tmp/site-build-web/`.
 4. Prepara el paquete con su `wrangler.jsonc`.
@@ -96,6 +97,23 @@ para encadenarlo después de publicar:
 ```sh
 ./deploy-web.sh "cambio" && ./comprobar.sh
 ```
+
+## Secretos y datos personales
+
+`githooks/pre-commit` bloquea el commit si aparece un nombre de fichero prohibido
+(`.env`, `*.pem`, `*.key`, `*.kdbx`, `deploy-token`, `legal/`…) o contenido con
+forma de clave privada, token de GitHub/OpenAI/AWS/Slack/Google, `Bearer`, DNI,
+NIE o IBAN. Los binarios (PDF, imágenes) solo se revisan por nombre.
+
+Está activo porque este clon usa `githooks/` como carpeta de hooks:
+
+```sh
+git config core.hooksPath githooks
+```
+
+En un clon nuevo hay que ejecutarlo una vez. `deploy-web.sh` lo pasa además por
+todo el árbol **antes** de desplegar, así que un secreto no llega ni a Cloudflare.
+Saltarlo con `git commit --no-verify` es posible, y no se debe hacer.
 
 ## Autenticación de GitHub
 
