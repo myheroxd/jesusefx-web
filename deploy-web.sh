@@ -13,7 +13,14 @@ FILES=(index.html 404.html cv.html cv.pdf cv-en.pdf privacidad.html aviso-legal.
        favicon.svg favicon.ico favicon-32.png favicon-192.png favicon-512.png
        apple-touch-icon.png site.webmanifest)
 
-echo "== 1/5 Comprobando credenciales"
+echo "== 1/6 Comprobando enlaces y sitemap en local"
+if ! "$SRC/verificar-local.sh" "$SRC"; then
+  echo
+  echo "ERROR: el sitio no cuadra (enlaces o sitemap). No se ha desplegado nada."
+  exit 1
+fi
+
+echo "== 2/6 Comprobando credenciales"
 # Credenciales: token (si sirve) o sesión de Wrangler (npx wrangler login).
 # El token es opcional a propósito: si le faltan permisos de Workers, se usa OAuth.
 TOKEN_FILE="$HOME/.config/cloudflare/deploy-token"
@@ -27,7 +34,7 @@ else
   echo "   (si falla: npx wrangler login)"
 fi
 
-echo "== 2/5 Preparando el paquete de despliegue"
+echo "== 3/6 Preparando el paquete de despliegue"
 rm -rf "$BUILD"
 mkdir -p "$BUILD/public/.well-known"
 for f in "${FILES[@]}"; do
@@ -51,7 +58,7 @@ cat > "$BUILD/wrangler.jsonc" <<'JSON'
 }
 JSON
 
-echo "== 3/5 Desplegando en Cloudflare"
+echo "== 4/6 Desplegando en Cloudflare"
 cd "$BUILD"
 desplegar_con_token() {
   CLOUDFLARE_API_TOKEN="$TOKEN" CLOUDFLARE_ACCOUNT_ID="$ACCOUNT_ID" \
@@ -100,7 +107,7 @@ else
 fi
 
 echo
-echo "== 4/5 Comprobación"
+echo "== 5/6 Comprobación"
 for u in / /cv /cv.pdf /cv-en.pdf /privacidad /aviso-legal /notas/ \
          /notas/tunel-cloudflare-ssh /notas/desplegar-web-sin-panel \
          /notas/por-que-el-dns-de-casa-acabo-en-un-mini-pc /sitemap.xml /robots.txt; do
@@ -111,7 +118,7 @@ printf '%-16s ' "404"
 curl -s -o /dev/null -w '%{http_code}\n' https://jesusefx.es/no-existe
 
 echo
-echo "== 5/5 Sincronizando con GitHub"
+echo "== 6/6 Sincronizando con GitHub"
 cd "$SRC"
 if [[ -z "$(git status --porcelain)" ]]; then
   echo "Sin cambios en el repositorio: nada que commitear."
