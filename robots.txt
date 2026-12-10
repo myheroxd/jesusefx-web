@@ -1,3 +1,7 @@
+User-agent: Cloudflare-Verifier
+Disallow: /mensajes
+Disallow: /contact
+
 User-agent: *
 Allow: /
 Disallow: /mensajes
