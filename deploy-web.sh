@@ -113,9 +113,10 @@ fi
 
 echo
 echo "== 5/6 Comprobación"
-for u in / /cv /cv.pdf /cv-en.pdf /privacidad /aviso-legal /notas/ \
-         /notas/tunel-cloudflare-ssh /notas/desplegar-web-sin-panel \
-         /notas/por-que-el-dns-de-casa-acabo-en-un-mini-pc /sitemap.xml /robots.txt; do
+# Las rutas salen del sitemap, para no tener que mantener una lista a mano;
+# se añaden los ficheros que no van en él.
+rutas=$(sed -n 's|.*<loc>https://jesusefx\.es\(/.*\)</loc>.*|\1|p' sitemap.xml)
+for u in /sitemap.xml /cv.pdf /cv-en.pdf /robots.txt $rutas; do
   printf '%-52s ' "$u"
   curl -s -o /dev/null -w '%{http_code}\n' "https://jesusefx.es$u"
 done

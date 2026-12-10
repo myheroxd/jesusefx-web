@@ -331,16 +331,16 @@ opcional para el commit:
 ./deploy-web.sh "Actualizar el CV público"
 ```
 
-1. Lee el token de despliegue de `~/.config/cloudflare/deploy-token`.
-2. Copia los 12 archivos del repositorio a `deploy-web/`.
-3. Despliega con Wrangler usando ese token (sin `wrangler login`).
-4. Purga la caché del dominio.
-5. Comprueba las URLs publicadas.
+1. Comprueba enlaces, sitemap y secretos; si algo no cuadra, no despliega nada.
+2. Usa el token de `~/.config/cloudflare/deploy-token` si sigue activo; si no, la sesión OAuth de Wrangler.
+3. Copia a `/tmp/site-build-web/` lo que se publica (HTML, notas, iconos, CSS, `sitemap.xml`, `robots.txt` y la verificación).
+4. Despliega con Wrangler.
+5. Purga la caché del dominio y comprueba las URLs publicadas.
 6. Hace `git commit` y `git push` con la deploy key del repositorio.
 
 El token es un API token de Cloudflare con dos permisos: **Workers Scripts: Edit** y **Cache Purge** sobre `jesusefx.es`. No toca DNS, KV ni Access.
 
-**Manual**: **Create deployment → Upload assets** en el Worker `web`, arrastrando `deploy-web/`. El dominio no cambia.
+**Manual**: **Create deployment → Upload assets** en el Worker `web`, arrastrando el contenido de `/tmp/site-build-web/public/`. El dominio no cambia.
 
 ### Cambiar el aspecto del formulario
 
@@ -444,15 +444,17 @@ sudo resolvectl flush-caches
 | `site.webmanifest` | Manifest para móvil |
 | `.well-known/discord` | Verificación del dominio en Discord |
 | `DESPLIEGUE.md` | Pasos para publicar cambios |
+| `deploy-web.sh`, `verificar-local.sh`, `githooks/pre-commit` | Despliegue y comprobaciones previas |
 | `LICENSE` | Licencia MIT |
 
 Fuera del repositorio, en el equipo de casa:
 
 | Ruta | Qué es |
 |---|---|
-| `deploy-web.sh` | Script de despliegue completo (Cloudflare + GitHub) |
-| `deploy-web/` | Carpeta con los 12 archivos listos para subir |
+| `~/.config/cloudflare/deploy-token` | Token opcional (Workers + purga de caché) |
 | GitHub | Autenticación por HTTPS con `gh` (sin claves SSH) |
+
+El paquete que se sube se genera en `/tmp/site-build-web/` en cada despliegue y no se versiona.
 
 ---
 
