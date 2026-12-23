@@ -16,8 +16,11 @@ Publicar cambios en `jesusefx.es`. La documentación del montaje está en [READM
 | `robots.txt` | Reglas de rastreo |
 | `<clave>.txt` | Clave de IndexNow |
 | `worker.js` | Worker del formulario y del listado |
-| `favicon.svg`, `favicon-*.png`, `apple-touch-icon.png` | Iconos |
-| `site.webmanifest` | Manifest para móvil |
+| `favicon.svg`, `favicon-16.png`, `favicon-32/192/512.png`, `favicon-512-maskable.png`, `apple-touch-icon.png` | Iconos |
+| `og-image.png` | Imagen social 1200×630 para Open Graph y Twitter |
+| `site.webmanifest` | Manifest de la app: iconos, capturas y atajos |
+| `browserconfig.xml` | Mosaicos y configuración de Windows |
+| `capturas/` | Capturas de escritorio y móvil para el manifest |
 | `estilo.css` | Hoja de estilos común de notas y legales |
 | `comprobar.sh` | Comprueba el sitemap y las rutas publicadas |
 | `verificar-local.sh` | Comprueba enlaces internos y sitemap antes de publicar |
@@ -66,7 +69,7 @@ Vive en `~/.config/cloudflare/deploy-token`, con permisos 600 y fuera del reposi
 
 ## Añadir una página
 
-1. Crea el HTML con su `canonical`, `description` y Open Graph.
+1. Crea el HTML con su `canonical`, `description`, Open Graph/Twitter y el bloque de metadatos de app (iconos, manifest y `browserconfig.xml`).
 2. Añádela a `sitemap.xml` con su `lastmod`.
 3. Enlázala desde `/notas/` o desde la portada.
 4. Publica con el script.
@@ -138,6 +141,6 @@ Comprobar que funciona:
 
 ```sh
 gh auth status
-cd ~/Documentos/deepseek-harness/default-workspace/web-jesusefx
+cd ~/Documentos/deepseek-harness/web-jesusefx
 git ls-remote --heads origin
 ```

@@ -149,8 +149,9 @@ Aplicación autoalojada `api.jesusefx.es` **ruta `/mensajes`**, política Allow 
 
 ### 4.11 Notas, sitemap y SEO
 
-El sitio tiene una sección de notas (`/notas/`) con artículos técnicos en primera persona. Cada página es HTML estático con su `canonical`, Open Graph y, en la portada, datos estructurados `Person`.
+El sitio tiene una sección de notas (`/notas/`) con artículos técnicos en primera persona. Las páginas publicables son HTML estático con su `canonical`, Open Graph y Twitter y, en la portada, datos estructurados `Person`; el 404 queda fuera del Open Graph y del sitemap.
 
+- Metadatos sociales y de app: las páginas publicables llevan `og-image.png` (1200×630) con `og:image:width/height/alt` y `twitter:card=summary_large_image`; iconos 16/32/SVG/ICO y `apple-touch-icon`; `site.webmanifest` con iconos 192/512 y maskable, capturas y atajos `/cv` y `/notas/`; y `browserconfig.xml` para Windows.
 - `sitemap.xml` lista todas las URLs públicas. Se actualiza a mano al añadir una página.
 - `robots.txt` permite todo y apunta al sitemap, aunque Cloudflare sirve su propio *robots.txt* gestionado (Content Signals), sin bloqueos.
 - `IndexNow` se usa para avisar a Bing de los cambios: hay una clave en la raíz (`<clave>.txt`) y se envía el listado de URLs a `api.indexnow.org`.
@@ -440,8 +441,11 @@ sudo resolvectl flush-caches
 | `aviso-legal.html` | Aviso legal (LSSI-CE) |
 | `404.html` | Página de error |
 | `worker.js` | Worker del formulario y del listado |
-| `favicon.svg`, `favicon-32/192/512.png`, `apple-touch-icon.png` | Iconos del sitio |
-| `site.webmanifest` | Manifest para móvil |
+| `favicon.ico`, `favicon.svg`, `favicon-16.png`, `favicon-32/192/512.png`, `favicon-512-maskable.png`, `apple-touch-icon.png` | Iconos del sitio |
+| `og-image.png` | Imagen social de 1200×630 para Open Graph y Twitter |
+| `site.webmanifest` | Manifest de la app: iconos, capturas y atajos |
+| `browserconfig.xml` | Mosaicos y configuración de Windows |
+| `capturas/` | Capturas de escritorio y móvil para el manifest |
 | `.well-known/discord` | Verificación del dominio en Discord |
 | `DESPLIEGUE.md` | Pasos para publicar cambios |
 | `deploy-web.sh`, `verificar-local.sh`, `githooks/pre-commit` | Despliegue y comprobaciones previas |
