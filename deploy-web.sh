@@ -10,8 +10,9 @@ ZONE_ID="f24bb7bbe6b7b81da2f7d337b2281ea0"
 
 FILES=(index.html 404.html cv.html cv.pdf cv-en.pdf privacidad.html aviso-legal.html
        robots.txt sitemap.xml estilo.css _redirects
-       favicon.svg favicon.ico favicon-32.png favicon-192.png favicon-512.png
-       apple-touch-icon.png site.webmanifest)
+       favicon.svg favicon.ico favicon-16.png favicon-32.png favicon-192.png
+       favicon-512.png favicon-512-maskable.png apple-touch-icon.png
+       og-image.png browserconfig.xml site.webmanifest)
 
 echo "== 1/6 Comprobando enlaces, sitemap y secretos"
 if ! "$SRC/verificar-local.sh" "$SRC"; then
@@ -47,6 +48,7 @@ for f in "${FILES[@]}"; do
 done
 cp "$SRC/.well-known/discord" "$BUILD/public/.well-known/discord"
 cp -a "$SRC/notas" "$BUILD/public/notas"
+cp -a "$SRC/capturas" "$BUILD/public/capturas"
 cp "$SRC/4f9c2d7a1b8e6c3f5a2d9e7b1c4f8a63.txt" "$BUILD/public/"
 
 cat > "$BUILD/wrangler.jsonc" <<'JSON'
